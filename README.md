@@ -1,6 +1,6 @@
 # Modbus Register Engine
 
-> This README was rewritten for the independently maintained Modbus Register Engine.
+<!-- Documentation updated by rust-hardtech. -->
 
 Use this library to generate Modbus requests, decode responses, and process
 incoming requests against a register table. Application code supplies the
@@ -117,5 +117,4 @@ cargo +stable test --no-default-features --features heapless,fixedvec tests -- -
 The tests use software fixtures. The RTU example above exercises the physical
 device connection when the required hardware is available.
 
-Licensed under [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for the
-origin of the source snapshot and attribution.
+Licensed under the [Apache License 2.0](LICENSE).

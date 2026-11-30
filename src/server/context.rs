@@ -1,6 +1,14 @@
+// Modified for Modbus Register Engine: validate typed register read spans.
+
 use crate::{ErrorKind, VectorTrait};
 
 use super::representable::RegisterRepresentable;
+
+fn register_addresses(first: u16, count: usize) -> Result<impl Iterator<Item = u16>, ErrorKind> {
+    let offset = u16::try_from(count.saturating_sub(1)).map_err(|_| ErrorKind::OOBContext)?;
+    let last = first.checked_add(offset).ok_or(ErrorKind::OOBContext)?;
+    Ok((first..=last).take(count))
+}
 
 #[allow(clippy::module_name_repetitions)]
 pub trait ModbusContext {
@@ -224,15 +232,17 @@ pub trait ModbusContext {
     /// Get N inputs represented as some [`RegisterRepresentable`] type T
     ///
     /// Returns the [`RegisterRepresentable`] once converted using
-    /// [`RegisterRepresentable::from_registers_sequential`]
-    #[allow(clippy::cast_possible_truncation)]
+    /// [`RegisterRepresentable::from_registers_sequential`].
+    ///
+    /// Returns [`ErrorKind::OOBContext`] if the register range exceeds the address space.
     fn get_inputs_as_representable<const N: usize, T: RegisterRepresentable<N>>(
         &self,
         reg: u16,
     ) -> Result<T, ErrorKind> {
+        let addresses = register_addresses(reg, N)?;
         let mut regs: [u16; N] = [0u16; N];
-        for (i, r) in regs.iter_mut().enumerate().take(N) {
-            *r = self.get_input(reg + i as u16)?;
+        for (value, address) in regs.iter_mut().zip(addresses) {
+            *value = self.get_input(address)?;
         }
         Ok(T::from_registers_sequential(&regs))
     }
@@ -240,15 +250,17 @@ pub trait ModbusContext {
     /// Get N holdings represented as some [`RegisterRepresentable`] type T.
     ///
     /// Returns the [`RegisterRepresentable`] once converted using
-    /// [`RegisterRepresentable::from_registers_sequential`]
-    #[allow(clippy::cast_possible_truncation)]
+    /// [`RegisterRepresentable::from_registers_sequential`].
+    ///
+    /// Returns [`ErrorKind::OOBContext`] if the register range exceeds the address space.
     fn get_holdings_as_representable<const N: usize, T: RegisterRepresentable<N>>(
         &self,
         reg: u16,
     ) -> Result<T, ErrorKind> {
+        let addresses = register_addresses(reg, N)?;
         let mut regs: [u16; N] = [0u16; N];
-        for (i, r) in regs.iter_mut().enumerate().take(N) {
-            *r = self.get_holding(reg + i as u16)?;
+        for (value, address) in regs.iter_mut().zip(addresses) {
+            *value = self.get_holding(address)?;
         }
         Ok(T::from_registers_sequential(&regs))
     }

@@ -1,3 +1,5 @@
+// Modified for Modbus Register Engine: crate path in Rustdoc examples.
+
 use super::{
     super::{ErrorKind, VectorTrait},
     context::ModbusContext,
@@ -269,7 +271,7 @@ impl<const C: usize, const D: usize, const I: usize, const H: usize> ModbusStora
     /// E.g. let us define a context for 128 coils, 16 discretes, 0 inputs and 100 holdings:
     ///
     /// ```
-    /// use rmodbus::server::storage::ModbusStorage;
+    /// use modbus_register_engine::server::storage::ModbusStorage;
     ///
     /// let context = ModbusStorage::<128, 16, 0, 100>::new();
     /// ```

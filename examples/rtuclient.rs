@@ -1,9 +1,11 @@
+// Modified for Modbus Register Engine: crate import path.
+
 use std::io::{Read, Write};
 use std::time::Duration;
 
 use serial::prelude::*;
 
-use rmodbus::{client::ModbusRequest, guess_response_frame_len, ModbusProto};
+use modbus_register_engine::{client::ModbusRequest, guess_response_frame_len, ModbusProto};
 
 fn main() {
     let mut port = serial::open("/dev/ttyS0").unwrap();

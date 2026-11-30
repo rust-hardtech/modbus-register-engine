@@ -1,4 +1,4 @@
-# Modified for rust-hardtech/rmodbus: local verification and documentation recipes.
+# Modified for Modbus Register Engine: local verification and documentation recipes.
 
 all: test
 

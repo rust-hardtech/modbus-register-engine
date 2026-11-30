@@ -1,8 +1,10 @@
+// Modified for Modbus Register Engine: crate import path.
+
 #![no_main]
 
 use arbitrary::Arbitrary;
 use libfuzzer_sys::fuzz_target;
-use rmodbus::{
+use modbus_register_engine::{
     server::{storage::ModbusStorageFull, ModbusFrame},
     ModbusProto,
 };
@@ -37,7 +39,7 @@ fuzz_target!(|data: FuzzInput| {
     let _ = fuzz_server(data);
 });
 
-fn fuzz_server(input: FuzzInput) -> Result<(), rmodbus::ErrorKind> {
+fn fuzz_server(input: FuzzInput) -> Result<(), modbus_register_engine::ErrorKind> {
     let mut response_buf = Vec::new();
     let mut frame = ModbusFrame::new(
         input.unit_id,

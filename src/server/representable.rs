@@ -1,3 +1,5 @@
+// Modified for Modbus Register Engine: crate path in Rustdoc examples.
+
 /// Implemented for structs that can be represented using u16 registers.
 /// It is highly recommended that implementors of this type ensure that
 /// [`RegisterRepresentable::to_registers_sequential`] and
@@ -55,10 +57,10 @@ pub mod representations {
     //!
     //! # Example
     //! ```rust
-    //! # use rmodbus::server::storage::ModbusStorageFull;
-    //! # use rmodbus::server::representations::{ U32LittleEndian, U32BigEndian };
-    //! # use rmodbus::server::representable::*;
-    //! # use rmodbus::server::context::ModbusContext;
+    //! # use modbus_register_engine::server::storage::ModbusStorageFull;
+    //! # use modbus_register_engine::server::representations::{ U32LittleEndian, U32BigEndian };
+    //! # use modbus_register_engine::server::representable::*;
+    //! # use modbus_register_engine::server::context::ModbusContext;
     //! // note: in an actual application you would initialise the context globally
     //! // or in some other way.
     //! let mut ctx = ModbusStorageFull::default();

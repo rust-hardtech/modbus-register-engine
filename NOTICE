@@ -1,4 +1,4 @@
-rmodbus
+Modbus Register Engine
 
 Original project: alttch/rmodbus
 Original project URL: https://github.com/alttch/rmodbus
@@ -7,8 +7,12 @@ License: Apache License, Version 2.0 (see LICENSE).
 
 Original author listed by the project: Serhij S. <div@altertech.com>.
 Original authors' attribution: Bohemia Automation / Altertech.
+Original authors' websites: https://www.bohemia-automation.com and
+https://www.altertech.com.
 
-rust-hardtech/rmodbus is independently maintained by rust-hardtech.
-This repository starts from a source snapshot and has its own history.
-The import changes the README, Cargo package metadata and local just recipes,
-and removes the original GitHub Actions workflow.
+This project is independently maintained by rust-hardtech as
+rust-hardtech/modbus-register-engine. It starts from a source snapshot with its
+own history. The import removed the original GitHub Actions workflow and release
+recipes. The independent project was renamed and the README was rewritten,
+with corresponding updates to package metadata, examples, Rustdoc, the fuzz
+harness and the changelog.

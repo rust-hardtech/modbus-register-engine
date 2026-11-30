@@ -92,18 +92,23 @@ device, its register map, and a compatible host serial interface such as a
 USB-to-RS-485 adapter for an RS-485 device. Wire the bus according to the
 device and adapter documentation.
 
-Update the example's serial port, baud rate, parity, stop bits, unit ID and
-holding-register address for the device. The source defaults to `/dev/ttyS0`,
-9600 baud, 8 data bits, no parity, one stop bit, and unit 1. It reads two holding
-registers starting at protocol address 0 and prints the raw values.
+Pass the serial settings and register range from the device manual. For example,
+read three holding registers from unit 17 at protocol address 120 over USB:
 
 ```sh
-cargo +stable run --example rtuclient
+cargo +stable run --example rtuclient -- \
+  --port /dev/ttyUSB0 --baud 19200 --parity none --stop-bits 2 \
+  --unit 17 --address 120 --count 3
 ```
 
-Compare the printed values with known values from the device. Some manuals
-number holding registers from 40001. Pass the protocol address from the map
-where the example sets the starting register.
+Each output line contains the zero-based protocol address and the raw register
+value. Some manuals number holding registers from 40001. Use the corresponding
+zero-based address for `--address` and compare the returned values with known
+values from the device.
+
+The example uses 8 data bits. With no options, it uses `/dev/ttyS0` at 9600 baud,
+no parity and one stop bit, and reads two registers from address 0 on unit 1.
+Run `cargo +stable run --example rtuclient -- --help` to list the options.
 
 ## Tests and licensing
 

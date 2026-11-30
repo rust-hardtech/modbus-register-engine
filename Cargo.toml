@@ -43,6 +43,7 @@ fixedvec = "0.2.4"
 spin = "0.5.2"
 bincode = "2.0.0-rc.2"
 once_cell = "1.19.0"
+tempfile = "3"
 
 [[example]]
 name = "app"

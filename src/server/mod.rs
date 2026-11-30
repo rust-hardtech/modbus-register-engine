@@ -738,6 +738,9 @@ impl<'a, V: VectorTrait<u8>> ModbusFrame<'a, V> {
                     self.error = Some(ModbusErrorCode::IllegalDataValue);
                     return Ok(());
                 }
+                if self.buf.len() < self.frame_start + 7 + usize::from(bytes) {
+                    return Err(ErrorKind::FrameBroken);
+                }
                 self.processing_required = true;
                 self.readonly = false;
                 self.reg = u16::from_be_bytes([

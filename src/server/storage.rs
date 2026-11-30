@@ -91,59 +91,42 @@ macro_rules! get_bools_as_u8_bytes {
     }};
 }
 
-macro_rules! set_regs_from_u8 {
-    ($reg_context:expr, $reg:expr, $values:expr, $ctx_size: expr) => {{
-        let len = $values.len();
-        if $reg as usize + len / 2 > $ctx_size {
-            Err(ErrorKind::OOBContext)
-        } else {
-            let mut i = 0;
-            let mut creg = $reg as usize;
-            while i < len {
-                $reg_context[creg] = u16::from_be_bytes([
-                    $values[i],
-                    match i + 1 < len {
-                        true => $values[i + 1],
-                        false => return Err(ErrorKind::OOB),
-                    },
-                ]);
-                i += 2;
-                creg += 1;
-            }
-            Ok(())
-        }
-    }};
+fn set_regs_from_u8(storage: &mut [u16], reg: u16, values: &[u8]) -> Result<(), ErrorKind> {
+    let words = values.chunks_exact(2);
+    let registers = storage
+        .get_mut(usize::from(reg)..)
+        .and_then(|tail| tail.get_mut(..words.len()))
+        .ok_or(ErrorKind::OOBContext)?;
+    if !words.remainder().is_empty() {
+        return Err(ErrorKind::OOB);
+    }
+
+    for (register, bytes) in registers.iter_mut().zip(words) {
+        *register = u16::from_be_bytes([bytes[0], bytes[1]]);
+    }
+    Ok(())
 }
 
-macro_rules! set_bools_from_u8 {
-    ($reg_context:expr, $reg:expr, $count:expr, $values:expr, $ctx_size: expr) => {{
-        let reg_to = $reg as usize + $count as usize;
-        if reg_to > $ctx_size {
-            Err(ErrorKind::OOBContext)
-        } else {
-            let mut creg = $reg as usize;
-            let mut cbyte = 0;
-            let mut cnt = 0;
-            let len = $values.len();
-            while creg < reg_to && cnt < $count {
-                if cbyte >= len {
-                    return Err(ErrorKind::OOB);
-                }
-                let mut b: u8 = $values[cbyte];
-                for _ in 0..8 {
-                    $reg_context[creg] = b & 1 == 1;
-                    b >>= 1;
-                    creg += 1;
-                    cnt += 1;
-                    if cnt == $count || creg == reg_to {
-                        break;
-                    }
-                }
-                cbyte += 1;
-            }
-            Ok(())
-        }
-    }};
+fn set_bools_from_u8(
+    storage: &mut [bool],
+    reg: u16,
+    count: u16,
+    values: &[u8],
+) -> Result<(), ErrorKind> {
+    let count = usize::from(count);
+    let bits = storage
+        .get_mut(usize::from(reg)..)
+        .and_then(|tail| tail.get_mut(..count))
+        .ok_or(ErrorKind::OOBContext)?;
+    if values.len() < count.div_ceil(8) {
+        return Err(ErrorKind::OOB);
+    }
+
+    for (index, bit) in bits.iter_mut().enumerate() {
+        let mask = 1 << (index % 8);
+        *bit = values[index / 8] & mask != 0;
+    }
+    Ok(())
 }
 
 macro_rules! get_bulk {
@@ -340,11 +323,11 @@ impl<const C: usize, const D: usize, const I: usize, const H: usize> ModbusConte
     }
 
     fn set_inputs_from_u8(&mut self, reg: u16, values: &[u8]) -> Result<(), ErrorKind> {
-        set_regs_from_u8!(self.inputs, reg, values, I)
+        set_regs_from_u8(&mut self.inputs, reg, values)
     }
 
     fn set_holdings_from_u8(&mut self, reg: u16, values: &[u8]) -> Result<(), ErrorKind> {
-        set_regs_from_u8!(self.holdings, reg, values, H)
+        set_regs_from_u8(&mut self.holdings, reg, values)
     }
 
     fn get_coils_as_u8<V: VectorTrait<u8>>(
@@ -384,7 +367,7 @@ impl<const C: usize, const D: usize, const I: usize, const H: usize> ModbusConte
     }
 
     fn set_coils_from_u8(&mut self, reg: u16, count: u16, values: &[u8]) -> Result<(), ErrorKind> {
-        set_bools_from_u8!(self.coils, reg, count, values, C)
+        set_bools_from_u8(&mut self.coils, reg, count, values)
     }
 
     fn set_coils_from_u8_bytes(&mut self, reg: u16, values: &[u8]) -> Result<(), ErrorKind> {
@@ -401,7 +384,7 @@ impl<const C: usize, const D: usize, const I: usize, const H: usize> ModbusConte
         count: u16,
         values: &[u8],
     ) -> Result<(), ErrorKind> {
-        set_bools_from_u8!(self.discretes, reg, count, values, D)
+        set_bools_from_u8(&mut self.discretes, reg, count, values)
     }
 
     fn get_coils_bulk<V: VectorTrait<bool>>(
@@ -536,5 +519,68 @@ impl<const C: usize, const D: usize, const I: usize, const H: usize> ModbusConte
     #[inline]
     fn set_holdings_from_f32(&mut self, reg: u16, value: f32) -> Result<(), ErrorKind> {
         self.set_holdings_from_u32(reg, value.bits())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ErrorKind, ModbusContext, ModbusStorage};
+
+    #[test]
+    fn rejects_incomplete_words_before_updating_registers() {
+        let mut storage = ModbusStorage::<0, 0, 2, 2>::new();
+        let inputs = [0x1357, 0x2468];
+        let holdings = [0x369a, 0x47bc];
+        storage.set_inputs_bulk(0, &inputs).unwrap();
+        storage.set_holdings_bulk(0, &holdings).unwrap();
+        let incomplete = [0xa1, 0xb2, 0xc3];
+
+        assert_eq!(
+            storage.set_inputs_from_u8(0, &incomplete),
+            Err(ErrorKind::OOB)
+        );
+        assert_eq!(
+            storage.set_holdings_from_u8(0, &incomplete),
+            Err(ErrorKind::OOB)
+        );
+        assert_eq!(
+            storage.set_holdings_from_u8(2, &incomplete),
+            Err(ErrorKind::OOBContext)
+        );
+        assert_eq!(storage.inputs, inputs);
+        assert_eq!(storage.holdings, holdings);
+    }
+
+    #[test]
+    fn rejects_incomplete_packed_bits_before_updating_either_bank() {
+        let mut storage = ModbusStorage::<10, 10, 0, 0>::new();
+        storage.set_coil(0, true).unwrap();
+        storage.set_discrete(0, true).unwrap();
+        let initial = [
+            true, false, false, false, false, false, false, false, false, false,
+        ];
+
+        assert_eq!(
+            storage.set_coils_from_u8(1, 9, &[0xff]),
+            Err(ErrorKind::OOB)
+        );
+        assert_eq!(
+            storage.set_discretes_from_u8(1, 9, &[0xff]),
+            Err(ErrorKind::OOB)
+        );
+        assert_eq!(
+            storage.set_coils_from_u8(2, 9, &[0xff]),
+            Err(ErrorKind::OOBContext)
+        );
+        assert_eq!(storage.coils, initial);
+        assert_eq!(storage.discretes, initial);
+
+        storage
+            .set_coils_from_u8(1, 9, &[0x02, 0xfe, 0xff])
+            .unwrap();
+        assert_eq!(
+            storage.coils,
+            [true, false, true, false, false, false, false, false, false, false]
+        );
     }
 }

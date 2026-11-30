@@ -45,15 +45,16 @@ impl<const N: usize, T: RegisterRepresentable<N>> RegisterBuffer<N, T> for [u16;
 }
 
 pub mod representations {
-    //! This module contains little and big endian implementations of
-    //! storing [`u32`] and [`u64`]s in [`u16`] sized registers.
+    //! Word-order representations of [`u32`], [`u64`] and [`f32`] in 16-bit registers.
     //!
-    //! Note that "Big Endian" and "Little Endian" in this context means that
-    //! the value is big/small endian with respect to 16 bit words
-    //! (registers). This means a `u32` like `0x1122_3344` would be `3344 1122`
-    //! in little endian, not `4433 2211`.
-    //! The bytes in each word are big endian with respect to each other in the
-    //! word.
+    //! Big endian puts the most significant word at the lowest address. Little
+    //! endian puts the least significant word there. For example, `0x1122_3344`
+    //! is `[0x1122, 0x3344]` in big endian and `[0x3344, 0x1122]` in little endian.
+    //! Each register still sends its most significant byte first.
+    //!
+    //! [`F32BigEndian`] and [`F32LittleEndian`] use the IEEE 754 bit pattern and
+    //! work with the [`ModbusContext`](crate::server::context::ModbusContext)
+    //! representable helpers for input and holding registers.
     //!
     //! # Example
     //! ```rust
@@ -113,6 +114,40 @@ pub mod representations {
         }
     }
 
+    /// An IEEE 754 [`f32`] stored with its high 16-bit word at the lower address.
+    #[derive(Debug, Clone, Copy, PartialEq)]
+    #[cfg_attr(feature = "with_serde", derive(Deserialize, Serialize))]
+    #[cfg_attr(feature = "with_bincode", derive(Decode, Encode))]
+    #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+    pub struct F32BigEndian(pub f32);
+    impl RegisterRepresentable<2> for F32BigEndian {
+        fn to_registers_sequential(&self) -> [u16; 2] {
+            U32BigEndian(self.0.to_bits()).to_registers_sequential()
+        }
+
+        fn from_registers_sequential(value: &[u16; 2]) -> Self {
+            let bits = U32BigEndian::from_registers_sequential(value).0;
+            Self(f32::from_bits(bits))
+        }
+    }
+
+    /// An IEEE 754 [`f32`] stored with its low 16-bit word at the lower address.
+    #[derive(Debug, Clone, Copy, PartialEq)]
+    #[cfg_attr(feature = "with_serde", derive(Deserialize, Serialize))]
+    #[cfg_attr(feature = "with_bincode", derive(Decode, Encode))]
+    #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+    pub struct F32LittleEndian(pub f32);
+    impl RegisterRepresentable<2> for F32LittleEndian {
+        fn to_registers_sequential(&self) -> [u16; 2] {
+            U32LittleEndian(self.0.to_bits()).to_registers_sequential()
+        }
+
+        fn from_registers_sequential(value: &[u16; 2]) -> Self {
+            let bits = U32LittleEndian::from_registers_sequential(value).0;
+            Self(f32::from_bits(bits))
+        }
+    }
+
     /// A [`u64`] represented in 4 [`u16`] registers in big endian.
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     #[cfg_attr(feature = "with_serde", derive(Deserialize, Serialize))]
@@ -164,7 +199,6 @@ pub mod representations {
         }
     }
 
-    /// Tests specifically for the 4 representations provided
     #[cfg(test)]
     mod tests {
         use super::super::RegisterBuffer;
@@ -189,6 +223,26 @@ pub mod representations {
             assert_eq!(little_endian[0], 0x2222u16);
             assert_eq!(little_endian[1], 0x1111u16);
         }
+
+        #[test]
+        fn test_f32_word_order_preserves_bits() {
+            for (bits, high_first) in [
+                (0xC145_6789, [0xC145, 0x6789]),
+                (0x8000_0000, [0x8000, 0x0000]), // Negative zero
+                (0x7FC1_2345, [0x7FC1, 0x2345]), // Quiet NaN with a payload
+            ] {
+                let value = f32::from_bits(bits);
+                let [high, low] = high_first;
+                let low_first = [low, high];
+                assert_eq!(F32BigEndian(value).to_registers_sequential(), high_first);
+                assert_eq!(F32LittleEndian(value).to_registers_sequential(), low_first);
+                let big = F32BigEndian::from_registers_sequential(&high_first);
+                let little = F32LittleEndian::from_registers_sequential(&low_first);
+                assert_eq!(big.0.to_bits(), bits);
+                assert_eq!(little.0.to_bits(), bits);
+            }
+        }
+
         #[test]
         fn test_u64_big_small_endian() {
             let value: u64 = 0x1111_2222_3333_4444;

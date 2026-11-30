@@ -5,6 +5,8 @@
 pub mod client;
 pub mod consts;
 pub mod server;
+#[cfg(feature = "std")]
+pub mod tcp;
 
 mod vector;
 pub use vector::VectorTrait;

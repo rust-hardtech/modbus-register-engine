@@ -1,3 +1,5 @@
+// Modified for Modbus Register Engine: crate path in Rustdoc examples.
+
 pub mod context;
 pub mod representable;
 pub mod storage;
@@ -14,7 +16,10 @@ use crate::{calc_crc16, calc_lrc, ErrorKind, ModbusProto, VectorTrait};
 /// ```no_run
 /// # #[cfg(feature = "fixedvec")]
 /// # mod with_fixedvec {
-/// use rmodbus::{ModbusFrameBuf, ModbusProto, server::{ModbusFrame, storage::ModbusStorageFull, context::ModbusContext}};
+/// use modbus_register_engine::{
+///     server::{context::ModbusContext, storage::ModbusStorageFull, ModbusFrame},
+///     ModbusFrameBuf, ModbusProto,
+/// };
 /// use fixedvec::{FixedVec, alloc_stack}; // for std use regular std::vec::Vec
 ///
 /// # fn code() {
@@ -124,7 +129,7 @@ impl<'a, V: VectorTrait<u8>> ModbusFrame<'a, V> {
     /// ```
     /// # #[cfg(feature = "std")]
     /// # {
-    /// use rmodbus::{server::ModbusFrame, ModbusProto};
+    /// use modbus_register_engine::{server::ModbusFrame, ModbusProto};
     /// let request = [0u8; 8];
     /// let mut response = Vec::new();
     /// let frame = ModbusFrame::new(1, &request, ModbusProto::Rtu, &mut response)

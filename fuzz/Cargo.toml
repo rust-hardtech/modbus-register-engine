@@ -1,5 +1,6 @@
+# Modified for Modbus Register Engine: fuzz package and local dependency identity.
 [package]
-name = "rmodbus-fuzz"
+name = "modbus-register-engine-fuzz"
 version = "0.0.0"
 publish = false
 edition = "2021"
@@ -11,7 +12,7 @@ cargo-fuzz = true
 libfuzzer-sys = "0.4"
 arbitrary = { version = "1", features = ["derive"] }
 
-[dependencies.rmodbus]
+[dependencies.modbus-register-engine]
 path = ".."
 
 [profile.release]

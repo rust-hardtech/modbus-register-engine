@@ -1,8 +1,10 @@
+// Modified for Modbus Register Engine: crate import path.
+
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::time::Duration;
 
-use rmodbus::{client::ModbusRequest, guess_response_frame_len, ModbusProto};
+use modbus_register_engine::{client::ModbusRequest, guess_response_frame_len, ModbusProto};
 
 fn main() {
     let timeout = Duration::from_secs(1);

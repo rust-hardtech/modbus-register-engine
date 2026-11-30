@@ -1,19 +1,18 @@
-# Modified for rust-hardtech/rmodbus: repository and publishing metadata.
+# Modified for Modbus Register Engine: package identity and publishing metadata.
 [package]
-name = "rmodbus"
+name = "modbus-register-engine"
 version = "0.13.0"
-authors = ["Serhij S. <div@altertech.com>"]
 edition = "2021"
 license = "Apache-2.0"
-repository = "https://github.com/rust-hardtech/rmodbus"
+repository = "https://github.com/rust-hardtech/modbus-register-engine"
 publish = false
-description = "Fast and platform-independent Modbus server framework"
+description = "Transport-independent Modbus frame processing and register storage"
 readme = "README.md"
 keywords = ["modbus", "server", "hardware", "nostd"]
 autoexamples = false
 
 [lib]
-name = "rmodbus"
+name = "modbus_register_engine"
 path = "src/lib.rs"
 
 [dependencies]

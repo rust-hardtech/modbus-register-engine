@@ -1,10 +1,12 @@
+// Modified for Modbus Register Engine: crate import path.
+
 use once_cell::sync::Lazy;
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::RwLock;
 use std::thread;
 
-use rmodbus::{
+use modbus_register_engine::{
     server::{storage::ModbusStorageFull, ModbusFrame},
     ModbusFrameBuf, ModbusProto,
 };

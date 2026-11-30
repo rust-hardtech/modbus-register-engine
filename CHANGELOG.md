@@ -1,6 +1,18 @@
 ## Changelog
 
-### v0.13.0
+This changelog was modified for Modbus Register Engine.
+
+### Unreleased
+
+* Rename the package to `modbus-register-engine` and the Rust crate to
+  `modbus_register_engine`. Update the repository metadata, examples and fuzz
+  harness to use the new identity.
+
+### Imported release history
+
+The entries below describe the versions of the source project before the rename.
+
+#### v0.13.0
 
 * Server broadcast units now default to `[0]` instead of `[0, 255]`. Unit 255
   is answered normally when configured as the server's unit ID.
@@ -8,7 +20,7 @@
   without allocation. Use `&[0, 255]` for the legacy behavior, or `&[]` to disable
   broadcast handling. Other unit-ID matching rules are unchanged.
 
-### v0.12.2
+#### v0.12.2
 
 * Fix `guess_response_frame_len` docs and per-protocol minimum-buffer requirements; RTU exception responses (5 bytes on
   the wire) are now correctly described.
@@ -18,21 +30,21 @@
 
 * Added `examples/rtuclient.rs` demonstrating the correct read pattern for RTU exception responses.
 
-### v0.12
+#### v0.12
 
 * Bump Rust version to 1.86
 * Bump `heapless` to 0.9.1
 
-### v0.11
+#### v0.11
 
 * Replace error code and function code consts with enums
 
-### v0.10
+#### v0.10
 
 * `ModbusContext` has been extended with methods to set/get boolean registers
   with `u8`-slices
 
-### v0.9
+#### v0.9
 
 * Added [defmt](https://crates.io/crates/defmt) support (via a feature)
 
@@ -40,21 +52,21 @@
 
 * Bug fixes and code refactoring
 
-### v0.8.0
+#### v0.8.0
 
 * Events system (experimental)
 
 * ModbusFrameBuf is no longer mandatory. The crate functions accept frames of
   any length (u8-slices).
 
-### v0.7.0
+#### v0.7.0
 
 * ModbusContext has become a struct with custom context sizes with generic
   constants
 * Use ModbusContextSmall for small contexts and ModbusContextFull for big ones
 * Removed built-in dump/restore methods (use serde, bincode or custom ones)
 
-### v0.6.3
+#### v0.6.3
 
 * Moved modbus constants into a `consts` module.
 * Reworked the crate dependency and cargo-feature structure. Features are now
@@ -64,19 +76,19 @@
   enabled by default.
 * Crate structure cleanup.
 
-### v0.6
+#### v0.6
 
 * `guess_request_frame_len` function now supports TCP (and perhaps UDP)
 * huge code refactoring, fixed and formatted for the nowadays Rust standards
 * majority of functions correctly check overflows and report errors instead of
   invalid values/panics
 
-### v0.5
+#### v0.5
 
 * Common functions and structures moved to main crate module
 * Modbus client
 
-### v0.4
+#### v0.4
 
 * Modbus context is no longer created automatically and no mutex guard is
   provided by default. Use ModbusContext::new() to create context object and

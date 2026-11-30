@@ -1,3 +1,5 @@
+// Updated by rust-hardtech: validate the byte-slice register payload size.
+
 use crate::{
     calc_crc16, calc_lrc, consts::ModbusFunction, ErrorKind, ModbusFrameBuf, ModbusProto,
     VectorTrait,
@@ -200,7 +202,9 @@ impl ModbusRequest {
         self.generate(&data[..values.len() * 2], request)
     }
 
-    /// Generates a Set Holdings Register (modbus function `0x10`) message into `request`.
+    /// Generates a Write Multiple Registers (Modbus function `0x10`) request.
+    ///
+    /// The payload can contain up to 246 bytes for 123 registers.
     ///
     /// If `values.len()` is odd, then the last byte is interpreted as the lower byte of the last register.
     /// Eg, `generate_set_holdings_bulk_from_slice(1200, [0x0A, 0x0B, 0x0C], &mut v)`
@@ -211,7 +215,8 @@ impl ModbusRequest {
         values: &[u8],
         request: &mut V,
     ) -> Result<(), ErrorKind> {
-        if values.len() > 125 {
+        const MAX_WRITE_BYTES: usize = 123 * 2;
+        if values.len() > MAX_WRITE_BYTES {
             return Err(ErrorKind::OOB);
         }
         self.reg = reg;
@@ -902,6 +907,33 @@ mod tests {
                 parsed: None,
             },
         );
+    }
+
+    #[test]
+    fn test_rtu_set_holdings_bulk_from_slice_register_limit() {
+        let mut request = ModbusRequest::new(0x11, ModbusProto::Rtu);
+        for (byte_count, registers) in [(126u8, 63), (246, 123)] {
+            let bytes = usize::from(byte_count);
+            let values = vec![0xA5; bytes];
+            let mut frame = Vec::new();
+
+            request
+                .generate_set_holdings_bulk_from_slice(0x0001, &values, &mut frame)
+                .unwrap();
+
+            assert_eq!(
+                &frame[..7],
+                &[0x11, 0x10, 0x00, 0x01, 0x00, registers, byte_count]
+            );
+            assert_eq!(&frame[7..7 + bytes], values.as_slice());
+            assert_eq!(frame.len(), bytes + 9);
+        }
+
+        let mut frame = Vec::new();
+        assert!(matches!(
+            request.generate_set_holdings_bulk_from_slice(0x0001, &[0; 247], &mut frame),
+            Err(ErrorKind::OOB)
+        ));
     }
 
     /// Odd number of bytes should pad

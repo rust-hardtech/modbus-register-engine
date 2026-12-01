@@ -2,10 +2,10 @@
 
 use std::io::{self, Read};
 
-const MBAP_PREFIX_LEN: usize = 6;
+use crate::consts::{MAX_MBAP_LENGTH, MBAP_PREFIX_LEN};
 
 /// Maximum size of a Modbus TCP application data unit, including its header.
-pub const MAX_ADU_LEN: usize = 260;
+pub const MAX_ADU_LEN: usize = MBAP_PREFIX_LEN + MAX_MBAP_LENGTH as usize;
 
 /// Read one complete Modbus TCP application data unit into `buffer`.
 ///

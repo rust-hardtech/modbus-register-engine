@@ -6,7 +6,8 @@ use std::sync::RwLock;
 
 use modbus_register_engine::{
     server::{storage::ModbusStorageFull, ModbusFrame},
-    ModbusFrameBuf, ModbusProto,
+    tcp::MAX_ADU_LEN,
+    ModbusProto,
 };
 
 static CONTEXT: Lazy<RwLock<ModbusStorageFull>> = Lazy::new(<_>::default);
@@ -14,11 +15,12 @@ static CONTEXT: Lazy<RwLock<ModbusStorageFull>> = Lazy::new(<_>::default);
 pub fn udpserver(unit: u8, listen: &str) {
     let socket = UdpSocket::bind(listen).unwrap();
     loop {
-        let mut buf: ModbusFrameBuf = [0; 256];
-        let (_amt, src) = socket.recv_from(&mut buf).unwrap();
+        let mut buf = [0; MAX_ADU_LEN];
+        let (received, src) = socket.recv_from(&mut buf).unwrap();
         println!("got packet");
         let mut response = Vec::new();
-        let mut frame = ModbusFrame::new(unit, &buf, ModbusProto::TcpUdp, &mut response);
+        let mut frame =
+            ModbusFrame::new(unit, &buf[..received], ModbusProto::TcpUdp, &mut response);
         if frame.parse().is_err() {
             println!("server error");
             continue;

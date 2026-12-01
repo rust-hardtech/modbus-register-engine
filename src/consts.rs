@@ -1,6 +1,10 @@
 // Modified for Modbus Register Engine: use the standard gateway exception codes.
 //! MODBUS Constants
 
+pub(crate) const MBAP_PREFIX_LEN: usize = 6;
+// The Length field covers the unit identifier and the Modbus PDU.
+pub(crate) const MAX_MBAP_LENGTH: u16 = 1 + 253;
+
 /// MODBUS Functions
 ///
 /// Some useful terminology:

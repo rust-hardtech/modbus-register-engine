@@ -29,10 +29,9 @@ pub enum ModbusProto {
     TcpUdp,
 }
 
-/// Standard Modbus frame buffer
+/// Fixed-size buffer for binary Modbus serial frames.
 ///
-/// As max length of Modbus frame + headers is always 256 bytes or less, the frame buffer is a
-/// fixed [u8; 256] array.
+/// A Modbus TCP ADU can require up to 260 bytes including the MBAP header.
 pub type ModbusFrameBuf = [u8; 256];
 
 /// Parse ASCII Modbus frame

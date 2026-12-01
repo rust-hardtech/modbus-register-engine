@@ -18,7 +18,7 @@ use crate::{calc_crc16, calc_lrc, ErrorKind, ModbusProto, VectorTrait};
 /// # mod with_fixedvec {
 /// use modbus_register_engine::{
 ///     server::{context::ModbusContext, storage::ModbusStorageFull, ModbusFrame},
-///     ModbusFrameBuf, ModbusProto,
+///     ModbusProto,
 /// };
 /// use fixedvec::{FixedVec, alloc_stack}; // for std use regular std::vec::Vec
 ///
@@ -27,9 +27,9 @@ use crate::{calc_crc16, calc_lrc, ErrorKind, ModbusProto, VectorTrait};
 ///
 /// let unit_id = 1;
 /// loop {
-///     let framebuf:ModbusFrameBuf = [0;256];
+///     let framebuf = [0u8; 260];
 ///     // read frame into the buffer
-///     let mut mem = alloc_stack!([u8; 256]);
+///     let mut mem = alloc_stack!([u8; 260]);
 ///     let mut response = FixedVec::new(&mut mem);
 ///     // create new frame processor object
 ///     let mut frame = ModbusFrame::new(unit_id, &framebuf, ModbusProto::TcpUdp, &mut response);
@@ -567,16 +567,16 @@ impl<'a, V: VectorTrait<u8>> ModbusFrame<'a, V> {
     #[allow(clippy::too_many_lines)]
     pub fn parse(&mut self) -> Result<(), ErrorKind> {
         if self.proto == ModbusProto::TcpUdp {
-            if self.buf.len() < 6 {
+            if self.buf.len() < MBAP_PREFIX_LEN {
                 return Err(ErrorKind::FrameBroken);
             }
             //let tr_id = u16::from_be_bytes([self.buf[0], self.buf[1]]);
             let proto_id = u16::from_be_bytes([self.buf[2], self.buf[3]]);
             let length = u16::from_be_bytes([self.buf[4], self.buf[5]]);
-            if proto_id != 0 || !(6..=250).contains(&length) {
+            if proto_id != 0 || !(6..=MAX_MBAP_LENGTH).contains(&length) {
                 return Err(ErrorKind::FrameBroken);
             }
-            self.frame_start = 6;
+            self.frame_start = MBAP_PREFIX_LEN;
         }
         if self.frame_start >= self.buf.len() {
             return Err(ErrorKind::FrameBroken);
